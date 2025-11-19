@@ -1,0 +1,70 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: loyalty-service-config
+  namespace: microservices
+data:
+  SERVER_PORT: "8940"
+  SPRING_DATASOURCE_URL: "jdbc:mysql://mysql-db:3306/loyaltydb?createDatabaseIfNotExist=true"
+  SPRING_JPA_HIBERNATE_DDL_AUTO: "update"
+  EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://eureka-server:8990/eureka"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: loyalty-service-secret
+  namespace: microservices
+type: Opaque
+stringData:
+  SPRING_DATASOURCE_USERNAME: "root"
+  SPRING_DATASOURCE_PASSWORD: "root"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: loyalty-service
+  namespace: microservices
+  labels:
+    app: loyalty-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: loyalty-service
+  template:
+    metadata:
+      labels:
+        app: loyalty-service
+    spec:
+      containers:
+        - name: loyalty-service
+          image: ashishhulle/loyalty-service:T1
+          ports:
+            - containerPort: 8940
+          envFrom:
+            - configMapRef:
+                name: loyalty-service-config
+            - secretRef:
+                name: loyalty-service-secret
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "200m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+          imagePullPolicy: Always
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: loyalty-service
+  namespace: microservices
+spec:
+  selector:
+    app: loyalty-service
+  ports:
+    - protocol: TCP
+      port: 8940
+      targetPort: 8940
+  type: ClusterIP

@@ -1,0 +1,133 @@
+# -------------------- USER SERVICE CONFIGMAP --------------------
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: userservice-config
+  labels:
+    app: userservice
+data:
+  SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/userdbfinal?createDatabaseIfNotExist=true
+  SPRING_JPA_HIBERNATE_DDL_AUTO: update
+  EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8990/eureka
+  SERVER_PORT: "8890"
+
+---
+# -------------------- USER SERVICE SECRET --------------------
+apiVersion: v1
+kind: Secret
+metadata:
+  name: userservice-secret
+  labels:
+    app: userservice
+type: Opaque
+stringData:
+  SPRING_DATASOURCE_USERNAME: root
+  SPRING_DATASOURCE_PASSWORD: root
+
+---
+# -------------------- USER SERVICE DEPLOYMENT --------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: userservice
+  labels:
+    app: userservice
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: userservice
+  template:
+    metadata:
+      labels:
+        app: userservice
+    spec:
+      containers:
+        - name: userservice
+          image: ashishhulle/userservice:T1  # Replace with your Docker image
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8890
+          envFrom:
+            - configMapRef:
+                name: userservice-config
+            - secretRef:
+                name: userservice-secret
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8890
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8890
+            initialDelaySeconds: 30
+            periodSeconds: 20
+
+---
+# -------------------- USER SERVICE --------------------
+apiVersion: v1
+kind: Service
+metadata:
+  name: userservice
+  labels:
+    app: userservice
+spec:
+  selector:
+    app: userservice
+  ports:
+    - protocol: TCP
+      port: 8890
+      targetPort: 8890
+  type: ClusterIP
+
+---
+# -------------------- MYSQL DEPLOYMENT --------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql
+  labels:
+    app: mysql
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mysql
+  template:
+    metadata:
+      labels:
+        app: mysql
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8
+          ports:
+            - containerPort: 3306
+          env:
+            - name: MYSQL_DATABASE
+              value: userdbfinal
+            - name: MYSQL_ROOT_PASSWORD
+              value: root
+          volumeMounts:
+            - name: mysql-data
+              mountPath: /var/lib/mysql
+      volumes:
+        - name: mysql-data
+          emptyDir: {}
+
+---
+# -------------------- MYSQL SERVICE --------------------
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql
+spec:
+  selector:
+    app: mysql
+  ports:
+    - port: 3306
+      targetPort: 3306
+  type: ClusterIP

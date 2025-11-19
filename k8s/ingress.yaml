@@ -1,0 +1,114 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: tiffino-ingress
+  namespace: default
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  rules:
+    - host: tiffino.local
+      http:
+        paths:
+          # Frontend (Angular + Nginx)
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: tiffino-frontend-service
+                port:
+                  number: 80
+
+          # Backend Microservices
+          - path: /api-gateway
+            pathType: Prefix
+            backend:
+              service:
+                name: api-gateway-service
+                port:
+                  number: 8080
+
+          - path: /delivery-service
+            pathType: Prefix
+            backend:
+              service:
+                name: delivery-service
+                port:
+                  number: 8080
+
+          - path: /eureka-server
+            pathType: Prefix
+            backend:
+              service:
+                name: eureka-server
+                port:
+                  number: 8761
+
+          - path: /loyalty-service
+            pathType: Prefix
+            backend:
+              service:
+                name: loyalty-service
+                port:
+                  number: 8080
+
+          - path: /menu-service
+            pathType: Prefix
+            backend:
+              service:
+                name: menu-service
+                port:
+                  number: 8080
+
+          - path: /notification-service
+            pathType: Prefix
+            backend:
+              service:
+                name: notification-service
+                port:
+                  number: 8080
+
+          - path: /order-service
+            pathType: Prefix
+            backend:
+              service:
+                name: order-service
+                port:
+                  number: 8080
+
+          - path: /payment-service
+            pathType: Prefix
+            backend:
+              service:
+                name: payment-service
+                port:
+                  number: 8080
+
+          - path: /review-service
+            pathType: Prefix
+            backend:
+              service:
+                name: review-service
+                port:
+                  number: 8080
+
+          - path: /subscription-service
+            pathType: Prefix
+            backend:
+              service:
+                name: subscription-service
+                port:
+                  number: 8080
+
+          - path: /userservice
+            pathType: Prefix
+            backend:
+              service:
+                name: userservice
+                port:
+                  number: 8080
+  tls:
+    - hosts:
+        - tiffino.local
+      secretName: tiffino-tls
